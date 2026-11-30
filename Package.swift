@@ -27,8 +27,8 @@ let package = Package(
         .library(name: "TerminalKit", targets: ["TerminalKit"])
     ],
     dependencies: [
-        .package(url: "https://github.com/Aemi-Studio/aemi.git", revision: "7aca98cb8cccc833cbfd19f0fee50d29c69df163"),
-        .package(url: "https://github.com/g-cqd/AemiMarkdown.git", revision: "c2d5ba523d3b66a123afe37be4ec411beca433e4")
+        .package(url: "https://github.com/g-cqd/Aemi.git", revision: "3086356640a9d5128a5fb460058c84c8ef1e7530"),
+        .package(url: "https://github.com/g-cqd/AemiMarkdown.git", revision: "9aaad90577820e9afaf794deb6073156081b0fbc")
     ],
     targets: [
         .target(
@@ -54,7 +54,7 @@ let package = Package(
         .target(
             name: "TerminalKitCodecs",
             dependencies: [
-                .product(name: "AemiKernel", package: "aemi"),
+                .product(name: "AemiKernel", package: "Aemi"),
                 "TerminalKitStyle",
                 "TerminalKitIO"
             ],
@@ -73,14 +73,14 @@ let package = Package(
             name: "TerminalKitInput",
             dependencies: [
                 "TerminalKitCodecs", "TerminalKitIO", "TerminalKitCore", "CTerminalSignals",
-                .product(name: "AemiKernel", package: "aemi")
+                .product(name: "AemiKernel", package: "Aemi")
             ],
             path: "Sources/TerminalKitInput",
             swiftSettings: strictSettings
         ),
         .target(
             name: "TerminalKitText",
-            dependencies: [.product(name: "AemiText", package: "aemi")],
+            dependencies: [.product(name: "AemiText", package: "Aemi")],
             path: "Sources/TerminalKitText",
             swiftSettings: strictSettings
         ),
@@ -106,7 +106,7 @@ let package = Package(
         ),
         .testTarget(
             name: "TerminalKitCodecsTests",
-            dependencies: ["TerminalKitCodecs", .product(name: "AemiTestKit", package: "aemi")],
+            dependencies: ["TerminalKitCodecs", .product(name: "AemiTestKit", package: "Aemi")],
             path: "Tests/TerminalKitCodecsTests",
             swiftSettings: strictSettings
         ),
@@ -120,7 +120,7 @@ let package = Package(
             name: "TerminalKitInputTests",
             dependencies: [
                 "TerminalKitInput", "TerminalKitCodecs", "TerminalKitIO", "TerminalKitTestSupport",
-                .product(name: "AemiTestKit", package: "aemi")
+                .product(name: "AemiTestKit", package: "Aemi")
             ],
             path: "Tests/TerminalKitInputTests",
             swiftSettings: strictSettings
@@ -129,7 +129,7 @@ let package = Package(
             name: "TerminalKitRenderTests",
             dependencies: [
                 "TerminalKitRender", "TerminalKitCodecs", "TerminalKitIO", "TerminalKitStyle",
-                "TerminalKitText", .product(name: "AemiTestKit", package: "aemi")
+                "TerminalKitText", .product(name: "AemiTestKit", package: "Aemi")
             ],
             path: "Tests/TerminalKitRenderTests",
             swiftSettings: strictSettings
