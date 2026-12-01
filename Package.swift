@@ -28,7 +28,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/g-cqd/Aemi.git", revision: "1bd9267f1c39dc1cb8b40dd0dd5360d02c4c331b"),
-        .package(url: "https://github.com/g-cqd/AemiMarkdown.git", revision: "d73084371f2fc8bf441347ed3b25c3010e7f1115")
+        .package(url: "https://github.com/g-cqd/AemiMarkdown.git", revision: "0e2d97265631a88e70f12ff89cdc5919b2620ff0")
     ],
     targets: [
         .target(
