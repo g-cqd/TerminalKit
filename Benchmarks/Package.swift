@@ -30,7 +30,7 @@ let package = Package(
         // changes the numbers.
         .package(url: "https://github.com/ordo-one/benchmark", exact: "1.39.1"),
         // For the probe that reads the thread's instructions and counts allocations: the revision TerminalKit itself pins.
-        .package(url: "https://github.com/Aemi-Studio/aemi.git", revision: "7aca98cb8cccc833cbfd19f0fee50d29c69df163"),
+        .package(url: "https://github.com/g-cqd/Aemi.git", revision: "3086356640a9d5128a5fb460058c84c8ef1e7530"),
         // The parser the probe reads documents with: the revision TerminalKit itself pins.
         .package(url: "https://github.com/g-cqd/AemiMarkdown.git", revision: "c2d5ba523d3b66a123afe37be4ec411beca433e4")
     ],
@@ -118,8 +118,8 @@ let package = Package(
                 .product(name: "TerminalKitMarkdown", package: "TerminalKit"),
                 .product(name: "TerminalKitStyle", package: "TerminalKit"),
                 .product(name: "AemiMarkdown", package: "AemiMarkdown"),
-                .product(name: "AemiMetrics", package: "aemi"),
-                .product(name: "CAemiTestKitMalloc", package: "aemi")
+                .product(name: "AemiMetrics", package: "Aemi"),
+                .product(name: "CAemiTestKitMalloc", package: "Aemi")
             ],
             path: "Probes/MarkdownRowsProbe",
             swiftSettings: strictSettings
