@@ -27,8 +27,8 @@ let package = Package(
         .library(name: "TerminalKit", targets: ["TerminalKit"])
     ],
     dependencies: [
-        .package(url: "https://github.com/g-cqd/Aemi.git", revision: "3086356640a9d5128a5fb460058c84c8ef1e7530"),
-        .package(url: "https://github.com/g-cqd/AemiMarkdown.git", revision: "731cff16422150f5cf72f8888bc9606ce918a469")
+        .package(url: "https://github.com/g-cqd/Aemi.git", revision: "3fe29ff30e77d8e0e98e6ff45b72f46a21673220"),
+        .package(url: "https://github.com/g-cqd/AemiMarkdown.git", revision: "014e296d4f28cb6cf0514b77b64d69e9f567b282")
     ],
     targets: [
         .target(
