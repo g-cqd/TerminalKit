@@ -1,3 +1,4 @@
+internal import AemiColor
 import Foundation
 import TerminalKitStyle
 
@@ -42,19 +43,14 @@ public struct TerminalPage: Sendable, Equatable {
         return Self.contrast(grey, background) >= 4.5 ? tint(toward: foreground, share: 0.8) : .default
     }
 
-    /// Relative luminance (WCAG 2), 0 for black to 1 for white.
+    /// Relative luminance (WCAG 2), 0 for black to 1 for white. Delegated to `AemiColor`.
     public static func luminance(_ color: SIMD3<Double>) -> Double {
-        func linear(_ channel: Double) -> Double {
-            let value = channel / 255
-            return value <= 0.039_28 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
-        }
-        return 0.2126 * linear(color.x) + 0.7152 * linear(color.y) + 0.0722 * linear(color.z)
+        AemiColor.RGB(red: color.x / 255.0, green: color.y / 255.0, blue: color.z / 255.0).relativeLuminance
     }
 
-    /// The WCAG 2 contrast ratio between two colours, 1 to 21.
+    /// The WCAG 2 contrast ratio between two colours, 1 to 21. Delegated to `AemiColor`.
     public static func contrast(_ one: SIMD3<Double>, _ other: SIMD3<Double>) -> Double {
-        let (a, b) = (luminance(one), luminance(other))
-        return (Swift.max(a, b) + 0.05) / (Swift.min(a, b) + 0.05)
+        AemiColor.Contrast.ratio(luminance: luminance(one), luminance(other))
     }
 
     private static func channels(_ color: ColorRGB) -> SIMD3<Double> {

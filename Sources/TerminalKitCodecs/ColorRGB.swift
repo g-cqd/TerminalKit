@@ -1,3 +1,4 @@
+internal import AemiColor
 import Foundation
 import TerminalKitStyle
 
@@ -74,37 +75,17 @@ public struct ColorRGB: Sendable, Equatable, Hashable {
     // MARK: - OKLCH Init
 
     public init(lightness: Double, chroma: Double, hue: Double, alpha: Double = 1) {
-        let l = min(1, max(0, lightness))
-        let c = max(0, chroma)
-        let hRad = hue * .pi / 180.0
-
-        let a = c * cos(hRad)
-        let b = c * sin(hRad)
-
-        let lPrime = l + 0.3963377774 * a + 0.2158037573 * b
-        let mPrime = l - 0.1055613458 * a - 0.0638541728 * b
-        let sPrime = l - 0.0894841775 * a - 1.2914855480 * b
-
-        let lc = lPrime * lPrime * lPrime
-        let mc = mPrime * mPrime * mPrime
-        let sc = sPrime * sPrime * sPrime
-
-        let rLinear = +4.0767416621 * lc - 3.3077115913 * mc + 0.2309699292 * sc
-        let gLinear = -1.2684380046 * lc + 2.6097574011 * mc - 0.3413193965 * sc
-        let bLinear = -0.0041960863 * lc - 0.7034186147 * mc + 1.7076147010 * sc
-
-        self.r = UInt8(min(255, max(0, Self.linearToSRGB(rLinear) * 255)).rounded())
-        self.g = UInt8(min(255, max(0, Self.linearToSRGB(gLinear) * 255)).rounded())
-        self.b = UInt8(min(255, max(0, Self.linearToSRGB(bLinear) * 255)).rounded())
+        let rgb =
+            AemiColor.OKLCH(
+                lightness: min(1, max(0, lightness)),
+                chroma: max(0, chroma),
+                hueDegrees: hue
+            )
+            .rgb
+        self.r = UInt8(min(255, max(0, rgb.red * 255)).rounded())
+        self.g = UInt8(min(255, max(0, rgb.green * 255)).rounded())
+        self.b = UInt8(min(255, max(0, rgb.blue * 255)).rounded())
         self.alpha = min(1, max(0, alpha))
-    }
-
-    private static func linearToSRGB(_ value: Double) -> Double {
-        let clamped = min(1, max(0, value))
-        if clamped <= 0.0031308 {
-            return 12.92 * clamped
-        }
-        return 1.055 * pow(clamped, 1.0 / 2.4) - 0.055
     }
 }
 
