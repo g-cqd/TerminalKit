@@ -1,12 +1,12 @@
 {
-  "originHash" : "c10fa5cff8fcea623e8bc7e2cce4ac5bdd12a0661bb8d27c6b2ba0528b5dab89",
+  "originHash" : "614594fe5e54c0a3732c28c9e4874dd561fb725c1a8186c707e3611175ab518b",
   "pins" : [
     {
       "identity" : "aemi",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Aemi.git",
       "state" : {
-        "revision" : "18e5b940fbde1cbcd013581d7f8c0a50d9400ce6"
+        "revision" : "d425abde4b44c571231c2b6552eda999e3d0ee93"
       }
     },
     {
@@ -14,7 +14,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiHMMML.git",
       "state" : {
-        "revision" : "9d2a52faf2f6b143926bcb432a164aec82dab908"
+        "revision" : "f4ac7821d4fcdd15297e261c6efdcba891a9c9d0"
       }
     },
     {
@@ -22,7 +22,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiHTML.git",
       "state" : {
-        "revision" : "73fa64d673088387e43318bb708ce4019719fac0"
+        "revision" : "8f61fc39c172270286f3bf48980ecc054435eaa9"
       }
     },
     {
@@ -30,7 +30,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiJSON.git",
       "state" : {
-        "revision" : "a4489d1cef03519606dcadcf622feeaf9579c737"
+        "revision" : "b165e4572ab19f16899885cc9b7293ccf5181b53"
       }
     },
     {
@@ -38,7 +38,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiMarkdown.git",
       "state" : {
-        "revision" : "9620f7d9de9f6f4d1196842d3f1a88c76a62321e"
+        "revision" : "0741dbcae434550a85ef2ffcdedf21a026061225"
       }
     },
     {
@@ -46,7 +46,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiMermaid.git",
       "state" : {
-        "revision" : "2be9ac52a2275ccf92ebbcd7a07fc1415051099c"
+        "revision" : "42995fbc313fc1037acbfde4fdd9c2312660505b"
       }
     },
     {
@@ -54,7 +54,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiRegex.git",
       "state" : {
-        "revision" : "85802c06b16e817d1cc47c2007112b02161bba28"
+        "revision" : "630a18770e4d52eb2d295fac3d55f239a1a4b66f"
       }
     },
     {
