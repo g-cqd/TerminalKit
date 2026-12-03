@@ -28,7 +28,7 @@ extension SignalHandlerTests {
         try handler.start()
         defer { handler.stop() }
 
-        kill(getpid(), SIGTERM)
+        TestSignal.send(SIGTERM)
         _ = try await probe.wait(forAtLeast: 1, timeout: .seconds(5))
         session.leave()  // the normal path, after the signal path already left
 

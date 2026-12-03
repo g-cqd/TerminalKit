@@ -44,7 +44,7 @@ struct SignalHandlerTests {
         try handler.start()
         defer { handler.stop() }
 
-        kill(getpid(), SIGINT)
+        TestSignal.send(SIGINT)
 
         let events = try await probe.wait(forAtLeast: 1, timeout: Self.deadline)
         #expect(events == [SIGINT])
@@ -56,7 +56,7 @@ struct SignalHandlerTests {
         try handler.start()
         defer { handler.stop() }
 
-        kill(getpid(), SIGTERM)
+        TestSignal.send(SIGTERM)
 
         let events = try await probe.wait(forAtLeast: 1, timeout: Self.deadline)
         #expect(events == [SIGTERM])
@@ -74,10 +74,10 @@ struct SignalHandlerTests {
 
         // SIGWINCH first: its default disposition is *ignore*, so it proves delivery is live before
         // anything with a lethal default action is sent at this process.
-        kill(getpid(), SIGWINCH)
+        TestSignal.send(SIGWINCH)
         _ = try await probe.wait(forAtLeast: 1, timeout: Self.deadline)
 
-        kill(getpid(), SIGTERM)
+        TestSignal.send(SIGTERM)
         let events = try await probe.wait(forAtLeast: 2, timeout: Self.deadline)
         #expect(events == [SIGWINCH, SIGTERM])
     }
@@ -88,7 +88,7 @@ struct SignalHandlerTests {
         try handler.start()
         defer { handler.stop() }
 
-        kill(getpid(), SIGWINCH)
+        TestSignal.send(SIGWINCH)
 
         _ = try await arrived.wait(forAtLeast: 1, timeout: Self.deadline)
     }
