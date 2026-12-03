@@ -19,28 +19,23 @@ public struct ColorRGB: Sendable, Equatable, Hashable {
         self.alpha = min(1, max(0, alpha))
     }
 
+    /// From `#rrggbb`, `rrggbb`, `#rrggbbaa` or `rrggbbaa` (ASCII hex digits only); nil for anything else.
     public init?(hex: String) {
-        var value = hex
-        if value.hasPrefix("#") {
-            value = String(value.dropFirst())
+        var digits = Substring(hex)
+        if digits.first == "#" { digits = digits.dropFirst() }
+        let isHexDigit = { (byte: UInt8) in
+            (0x30 ... 0x39).contains(byte) || (0x41 ... 0x46).contains(byte) || (0x61 ... 0x66).contains(byte)
         }
-
-        switch value.count {
-            case 6:
-                guard let rgb = UInt32(value, radix: 16) else { return nil }
-                self.r = UInt8((rgb >> 16) & 0xFF)
-                self.g = UInt8((rgb >> 8) & 0xFF)
-                self.b = UInt8(rgb & 0xFF)
-                self.alpha = 1
-            case 8:
-                guard let rgba = UInt32(value, radix: 16) else { return nil }
-                self.r = UInt8((rgba >> 24) & 0xFF)
-                self.g = UInt8((rgba >> 16) & 0xFF)
-                self.b = UInt8((rgba >> 8) & 0xFF)
-                self.alpha = Double(rgba & 0xFF) / 255.0
-            default:
-                return nil
-        }
+        // Six or eight digits, and no sign, which `UInt32(_:radix:)` would take.
+        guard digits.utf8.count == 6 || digits.utf8.count == 8, digits.utf8.allSatisfy(isHexDigit),
+            let packed = UInt32(digits, radix: 16)
+        else { return nil }
+        // `rrggbb` is `rrggbbff`: opaque.
+        let rgba = digits.utf8.count == 6 ? packed << 8 | 0xFF : packed
+        self.r = UInt8(truncatingIfNeeded: rgba >> 24)
+        self.g = UInt8(truncatingIfNeeded: rgba >> 16)
+        self.b = UInt8(truncatingIfNeeded: rgba >> 8)
+        self.alpha = Double(rgba & 0xFF) / 255
     }
 
     // MARK: - HSB Init
