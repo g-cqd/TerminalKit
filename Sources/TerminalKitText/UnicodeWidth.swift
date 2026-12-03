@@ -1,3 +1,5 @@
+internal import AemiKernel
+
 /// Terminal display-width utilities for Unicode characters and strings.
 ///
 /// Width follows Unicode UAX #11 East Asian Width and the Emoji / Emoji_Presentation properties for emoji
@@ -84,23 +86,31 @@ public enum UnicodeWidth {
         return total
     }
 
-    /// The class bits of `value`: a binary search over the generated runs.
+    /// Key ordered by range `end` for cache-oblivious Eytzinger lookup (Khuong & Morin, ACM JEA 2017).
+    private struct WidthRunEntry: Comparable, Sendable {
+        let start: UInt32
+        let end: UInt32
+        let bits: UInt8
+
+        @inline(__always)
+        static func < (lhs: Self, rhs: Self) -> Bool {
+            lhs.end < rhs.end
+        }
+    }
+
+    private static let widthEytzinger: EytzingerTable<WidthRunEntry> = EytzingerTable(
+        sorted: GeneratedUnicodeTables.widthRuns.map {
+            WidthRunEntry(start: $0.start, end: $0.end, bits: $0.bits)
+        }
+    )
+
+    /// The class bits of `value`: branchless cache-oblivious Eytzinger lower-bound search over the
+    /// generated width runs (Khuong & Morin, ACM JEA 2017).
     @inline(__always)
     static func classes(of value: UInt32) -> UInt8 {
-        let runs = GeneratedUnicodeTables.widthRuns
-        var low = 0
-        var high = runs.count &- 1
-        while low <= high {
-            let middle = (low &+ high) >> 1
-            let run = runs[middle]
-            if value < run.start {
-                high = middle &- 1
-            } else if value > run.end {
-                low = middle &+ 1
-            } else {
-                return run.bits
-            }
-        }
-        return 0
+        guard let hit = widthEytzinger.lowerBound(of: WidthRunEntry(start: 0, end: value, bits: 0)),
+            value >= hit.start
+        else { return 0 }
+        return hit.bits
     }
 }

@@ -27,8 +27,8 @@ let package = Package(
         .library(name: "TerminalKit", targets: ["TerminalKit"])
     ],
     dependencies: [
-        .package(url: "https://github.com/g-cqd/Aemi.git", revision: "d425abde4b44c571231c2b6552eda999e3d0ee93"),
-        .package(url: "https://github.com/g-cqd/AemiMarkdown.git", revision: "0741dbcae434550a85ef2ffcdedf21a026061225")
+        .package(url: "https://github.com/g-cqd/Aemi.git", revision: "bd30a75a6b9e49254d4f4349daf21aa6bf1fd202"),
+        .package(url: "https://github.com/g-cqd/AemiMarkdown.git", revision: "ca4284f33b97f1b4819aadb237e24dc4a2940550")
     ],
     targets: [
         .target(
@@ -81,7 +81,10 @@ let package = Package(
         ),
         .target(
             name: "TerminalKitText",
-            dependencies: [.product(name: "AemiText", package: "Aemi")],
+            dependencies: [
+                .product(name: "AemiKernel", package: "Aemi"),
+                .product(name: "AemiText", package: "Aemi")
+            ],
             path: "Sources/TerminalKitText",
             swiftSettings: strictSettings
         ),
