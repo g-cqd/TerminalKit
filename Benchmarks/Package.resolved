@@ -1,12 +1,12 @@
 {
-  "originHash" : "614594fe5e54c0a3732c28c9e4874dd561fb725c1a8186c707e3611175ab518b",
+  "originHash" : "9e6931f7ac2169c6ef3a0b9689943722dac6aa449735c61a41172cd85350b4a6",
   "pins" : [
     {
       "identity" : "aemi",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Aemi.git",
       "state" : {
-        "revision" : "d425abde4b44c571231c2b6552eda999e3d0ee93"
+        "revision" : "c9d567f6784b644631f69ca8625b137dadc64e9d"
       }
     },
     {
@@ -14,7 +14,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiHMMML.git",
       "state" : {
-        "revision" : "f4ac7821d4fcdd15297e261c6efdcba891a9c9d0"
+        "revision" : "724c0fd414e23d949ede480908acf5b3f1594d15"
       }
     },
     {
@@ -22,7 +22,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiHTML.git",
       "state" : {
-        "revision" : "8f61fc39c172270286f3bf48980ecc054435eaa9"
+        "revision" : "b97ca5d34a3a1a6c1c8b602cd608dd84589e08ff"
       }
     },
     {
@@ -30,7 +30,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiJSON.git",
       "state" : {
-        "revision" : "b165e4572ab19f16899885cc9b7293ccf5181b53"
+        "revision" : "9eb6718cca61363d93ecbaf577b1b349dfd68c59"
       }
     },
     {
@@ -38,15 +38,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiMarkdown.git",
       "state" : {
-        "revision" : "0741dbcae434550a85ef2ffcdedf21a026061225"
-      }
-    },
-    {
-      "identity" : "aemimermaid",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/g-cqd/AemiMermaid.git",
-      "state" : {
-        "revision" : "42995fbc313fc1037acbfde4fdd9c2312660505b"
+        "revision" : "52b33ef2c28dd734709581ff44d138556ea2dad0"
       }
     },
     {
@@ -54,15 +46,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiRegex.git",
       "state" : {
-        "revision" : "630a18770e4d52eb2d295fac3d55f239a1a4b66f"
-      }
-    },
-    {
-      "identity" : "aemitextui",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/g-cqd/AemiTextUI.git",
-      "state" : {
-        "revision" : "aebc2c6341367ee06f6fdc4a91fe81d41a12deee"
+        "revision" : "9d5a37c68e4e4baa113018945407d23397b4c67c"
       }
     },
     {
