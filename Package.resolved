@@ -1,12 +1,12 @@
 {
-  "originHash" : "e01d984797904b6f7ca1354830f4332e096391a0e35797cdc3dbea9240f0185d",
+  "originHash" : "baed0bea4a916ffd431225864e973aba5d53e6ec1d7c56790a421cd0b6ee8df0",
   "pins" : [
     {
       "identity" : "aemi",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/Aemi.git",
       "state" : {
-        "revision" : "c9d567f6784b644631f69ca8625b137dadc64e9d"
+        "revision" : "1970ae1670d6f314255cbcb11ad9ce7333ae0e2e"
       }
     },
     {
@@ -14,7 +14,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiHMMML.git",
       "state" : {
-        "revision" : "724c0fd414e23d949ede480908acf5b3f1594d15"
+        "revision" : "a9066cfa2e9b76b0d1450f13c9b1d8719bd57818"
       }
     },
     {
@@ -22,7 +22,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiHTML.git",
       "state" : {
-        "revision" : "b97ca5d34a3a1a6c1c8b602cd608dd84589e08ff"
+        "revision" : "63f30808d3f707aa2647b183a705975908ecf1a5"
       }
     },
     {
@@ -30,7 +30,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiJSON.git",
       "state" : {
-        "revision" : "9eb6718cca61363d93ecbaf577b1b349dfd68c59"
+        "revision" : "18284aa504600bc8d15a9bc85375d795748d2469"
       }
     },
     {
@@ -38,7 +38,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiMarkdown.git",
       "state" : {
-        "revision" : "52b33ef2c28dd734709581ff44d138556ea2dad0"
+        "revision" : "ae43c304365ba62a57cc98ba0cca3407720d0b53"
       }
     },
     {
@@ -46,7 +46,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiRegex.git",
       "state" : {
-        "revision" : "9d5a37c68e4e4baa113018945407d23397b4c67c"
+        "revision" : "6fac5a57fb9c5d5e74bd21f7b45da83aebbbdfd8"
       }
     },
     {
@@ -74,6 +74,15 @@
       "state" : {
         "revision" : "b0b1963823fe828065ef49c09c8c9489f43cf7be",
         "version" : "5.2.0"
+      }
+    },
+    {
+      "identity" : "swift-subprocess",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/swiftlang/swift-subprocess.git",
+      "state" : {
+        "revision" : "dbe21bd7dfd4ffef8c32588918542a8abfa1b54c",
+        "version" : "1.0.2"
       }
     },
     {
