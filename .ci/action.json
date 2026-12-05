@@ -1,12 +1,32 @@
 {
-  "project": { "linux": false },
-  "swift": { "versions": ["6.4.1"] },
-  "checks": { "macos-release": ["push", "pull-request", "merge-queue", "tag", "dispatch", "nightly"] },
-  "quality": { "discipline": {} },
+  "project": {
+    "linux": false
+  },
+  "swift": {
+    "versions": [
+      "6.4.1"
+    ]
+  },
+  "checks": {
+    "macos-release": [
+      "push",
+      "pull-request",
+      "merge-queue",
+      "tag",
+      "dispatch",
+      "nightly"
+    ]
+  },
+  "quality": {
+    "discipline": {},
+    "hygiene": {
+      "adr": true
+    }
+  },
   "commands": [
     {
       "id": "signal-safety",
-      "title": "Verification · Signal Safety",
+      "title": "Verification \u00b7 Signal Safety",
       "run": "sh Scripts/verify-signal-safety.sh",
       "after": "macos-debug"
     }
