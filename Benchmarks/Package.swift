@@ -30,9 +30,9 @@ let package = Package(
         // changes the numbers.
         .package(url: "https://github.com/ordo-one/benchmark", exact: "1.39.1"),
         // For the probe that reads the thread's instructions and counts allocations: the revision TerminalKit itself pins.
-        .package(url: "https://github.com/g-cqd/Aemi.git", from: "0.1.0"),
+        .package(url: "https://github.com/g-cqd/Aemi.git", from: "0.1.8"),
         // The parser the probe reads documents with: the revision TerminalKit itself pins.
-        .package(url: "https://github.com/g-cqd/AemiMarkdown.git", from: "0.1.0")
+        .package(url: "https://github.com/g-cqd/AemiMarkdown.git", from: "0.1.2")
     ],
     targets: [
         // The thresholds every suite shares.
