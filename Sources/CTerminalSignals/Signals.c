@@ -3,7 +3,14 @@
 #include <fcntl.h>
 #include <signal.h>
 #include <stdatomic.h>
+#include <sys/ioctl.h>
 #include <unistd.h>
+
+int tk_ioctl_winsize(int fd, struct winsize *ws) {
+    int rc;
+    do { rc = ioctl(fd, TIOCGWINSZ, ws); } while (rc == -1 && errno == EINTR);
+    return rc;
+}
 
 _Static_assert(ATOMIC_LLONG_LOCK_FREE == 2, "Signal callbacks require lock-free atomics");
 

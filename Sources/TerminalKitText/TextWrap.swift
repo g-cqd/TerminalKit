@@ -1,3 +1,5 @@
+internal import AemiKernel
+
 /// Wraps text to a display width: at spaces when a line has one, inside a word only when the word alone is too
 /// wide. Widths are display columns (`UnicodeWidth`), so wide characters count as two.
 ///
@@ -68,81 +70,154 @@ public enum TextWrap {
         if text.utf8.contains(0x09) {
             return walk(text.replacing("\t", with: "    "), width: width, build: build, emit: emit)
         }
-        let utf8 = text.utf8Span
-        let bytes = utf8.span
-        var characters = utf8.makeCharacterIterator()
-        var lineStart = 0
+        #if !_pointerBitWidth(_32)
+            if #available(macOS 26.0, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *) {
+                walkNative(text, width: width, build: build, emit: emit)
+                return
+            }
+        #endif
+        walkPortable(text, width: width, build: build, emit: emit)
+    }
+
+    private struct SpaceMark {
+        let index: String.Index
+        let after: String.Index
+        let width: Int
+        let character: Int
+    }
+
+    private static func walkPortable(_ text: String, width: Int, build: Bool, emit: (String, Int, Int, Int) -> Void) {
+        var lineStart = text.startIndex
         var lineWidth = 0
-        // The last space on the line: where it is, the width before it, and its grapheme index in the hard line.
-        // A space at the line's start is no break.
-        var lastSpace: (offset: Int, width: Int, character: Int)?
-        var offset = 0
-        // Which hard line, the grapheme index of the grapheme at `offset` within it, and that of the row's first grapheme.
+        var lastSpace: SpaceMark?
         var hardLine = 0
         var character = 0
         var lineStartCharacter = 0
+        var index = text.startIndex
 
-        func line(_ range: Range<Int>) -> String { build ? Self.slice(bytes, range) : "" }
+        func slice(_ range: Range<String.Index>) -> String { build ? String(text[range]) : "" }
 
-        while offset < bytes.count {
-            let byte = bytes[offset]
-            let next: Int
-            let characterWidth: Int
-            let isSpace: Bool
-            if byte < 0x80, byte != 0x0D, offset &+ 1 == bytes.count || bytes[offset &+ 1] < 0x80 {
-                if byte == 0x0A {
-                    emit(line(lineStart ..< offset), lineWidth, hardLine, lineStartCharacter)
-                    (lineStart, lineWidth, lastSpace) = (offset &+ 1, 0, nil)
-                    (hardLine, character, lineStartCharacter) = (hardLine &+ 1, 0, 0)
-                    offset &+= 1
-                    continue
-                }
-                next = offset &+ 1
-                characterWidth = byte == 0 ? 0 : 1
-                isSpace = byte == 0x20
-            } else {
-                if characters.currentCodeUnitOffset != offset { characters.reset(roundingForwardsFrom: offset) }
-                guard let grapheme = characters.next() else { break }
-                next = characters.currentCodeUnitOffset
-                if grapheme == "\n" {
-                    emit(line(lineStart ..< offset), lineWidth, hardLine, lineStartCharacter)
-                    (lineStart, lineWidth, lastSpace) = (next, 0, nil)
-                    (hardLine, character, lineStartCharacter) = (hardLine &+ 1, 0, 0)
-                    offset = next
-                    continue
-                }
-                characterWidth = UnicodeWidth.displayWidth(of: grapheme)
-                isSpace = grapheme == " "
+        while index < text.endIndex {
+            let next = text.index(after: index)
+            let grapheme = text[index]
+            if grapheme == "\n" {
+                emit(slice(lineStart ..< index), lineWidth, hardLine, lineStartCharacter)
+                (lineStart, lineWidth, lastSpace) = (next, 0, nil)
+                (hardLine, character, lineStartCharacter) = (hardLine &+ 1, 0, 0)
+                index = next
+                continue
             }
+            let characterWidth = UnicodeWidth.displayWidth(of: grapheme)
+            let isSpace = grapheme == " "
             if lineWidth &+ characterWidth > width {
                 if isSpace {
-                    // The line is exactly full: break here, and the space is the break.
-                    emit(line(lineStart ..< offset), lineWidth, hardLine, lineStartCharacter)
+                    emit(slice(lineStart ..< index), lineWidth, hardLine, lineStartCharacter)
                     (lineStart, lineWidth, lastSpace) = (next, 0, nil)
                     lineStartCharacter = character &+ 1
                     character &+= 1
-                    offset = next
+                    index = next
                     continue
                 }
-                if let space = lastSpace, space.offset > lineStart {
-                    // Break at the last space: the space itself is dropped, the rest carries over.
-                    emit(line(lineStart ..< space.offset), space.width, hardLine, lineStartCharacter)
-                    lineStart = space.offset &+ 1
+                if let space = lastSpace, space.index > lineStart {
+                    emit(slice(lineStart ..< space.index), space.width, hardLine, lineStartCharacter)
+                    lineStart = space.after
                     lineStartCharacter = space.character &+ 1
                     lineWidth = lineWidth &- space.width &- 1
                 } else {
-                    emit(line(lineStart ..< offset), lineWidth, hardLine, lineStartCharacter)
-                    lineStart = offset
+                    emit(slice(lineStart ..< index), lineWidth, hardLine, lineStartCharacter)
+                    lineStart = index
                     lineStartCharacter = character
                     lineWidth = 0
                 }
                 lastSpace = nil
             }
-            if isSpace { lastSpace = (offset, lineWidth, character) }
+            if isSpace { lastSpace = SpaceMark(index: index, after: next, width: lineWidth, character: character) }
             lineWidth &+= characterWidth
-            offset = next
+            index = next
             character &+= 1
         }
-        emit(line(lineStart ..< bytes.count), lineWidth, hardLine, lineStartCharacter)
+        emit(slice(lineStart ..< text.endIndex), lineWidth, hardLine, lineStartCharacter)
     }
+
+    #if !_pointerBitWidth(_32)
+        @available(macOS 26.0, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
+        private static func walkNative(
+            _ text: String,
+            width: Int,
+            build: Bool,
+            emit: (String, Int, Int, Int) -> Void
+        ) {
+            let utf8 = text.utf8Span
+            let bytes = utf8.span
+            var characters = utf8.makeCharacterIterator()
+            var lineStart = 0
+            var lineWidth = 0
+            var lastSpace: (offset: Int, width: Int, character: Int)?
+            var offset = 0
+            var hardLine = 0
+            var character = 0
+            var lineStartCharacter = 0
+
+            func line(_ range: Range<Int>) -> String { build ? Self.slice(bytes, range) : "" }
+
+            while offset < bytes.count {
+                let byte = bytes[offset]
+                let next: Int
+                let characterWidth: Int
+                let isSpace: Bool
+                if byte < 0x80, byte != 0x0D, offset &+ 1 == bytes.count || bytes[offset &+ 1] < 0x80 {
+                    if byte == 0x0A {
+                        emit(line(lineStart ..< offset), lineWidth, hardLine, lineStartCharacter)
+                        (lineStart, lineWidth, lastSpace) = (offset &+ 1, 0, nil)
+                        (hardLine, character, lineStartCharacter) = (hardLine &+ 1, 0, 0)
+                        offset &+= 1
+                        continue
+                    }
+                    next = offset &+ 1
+                    characterWidth = byte == 0 ? 0 : 1
+                    isSpace = byte == 0x20
+                } else {
+                    if characters.currentCodeUnitOffset != offset { characters.reset(roundingForwardsFrom: offset) }
+                    guard let grapheme = characters.next() else { break }
+                    next = characters.currentCodeUnitOffset
+                    if grapheme == "\n" {
+                        emit(line(lineStart ..< offset), lineWidth, hardLine, lineStartCharacter)
+                        (lineStart, lineWidth, lastSpace) = (next, 0, nil)
+                        (hardLine, character, lineStartCharacter) = (hardLine &+ 1, 0, 0)
+                        offset = next
+                        continue
+                    }
+                    characterWidth = UnicodeWidth.displayWidth(of: grapheme)
+                    isSpace = grapheme == " "
+                }
+                if lineWidth &+ characterWidth > width {
+                    if isSpace {
+                        emit(line(lineStart ..< offset), lineWidth, hardLine, lineStartCharacter)
+                        (lineStart, lineWidth, lastSpace) = (next, 0, nil)
+                        lineStartCharacter = character &+ 1
+                        character &+= 1
+                        offset = next
+                        continue
+                    }
+                    if let space = lastSpace, space.offset > lineStart {
+                        emit(line(lineStart ..< space.offset), space.width, hardLine, lineStartCharacter)
+                        lineStart = space.offset &+ 1
+                        lineStartCharacter = space.character &+ 1
+                        lineWidth = lineWidth &- space.width &- 1
+                    } else {
+                        emit(line(lineStart ..< offset), lineWidth, hardLine, lineStartCharacter)
+                        lineStart = offset
+                        lineStartCharacter = character
+                        lineWidth = 0
+                    }
+                    lastSpace = nil
+                }
+                if isSpace { lastSpace = (offset, lineWidth, character) }
+                lineWidth &+= characterWidth
+                offset = next
+                character &+= 1
+            }
+            emit(line(lineStart ..< bytes.count), lineWidth, hardLine, lineStartCharacter)
+        }
+    #endif
 }

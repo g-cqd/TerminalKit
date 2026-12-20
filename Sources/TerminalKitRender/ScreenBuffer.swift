@@ -1,3 +1,4 @@
+internal import AemiKernel
 import TerminalKitCodecs
 public import TerminalKitStyle
 import TerminalKitText
@@ -78,27 +79,18 @@ public struct ScreenBuffer: Sendable {
         guard row >= 0, row < rows, col >= 0 else { return }
         let base = row &* columns
         let id = styleID(style)
+        #if !_pointerBitWidth(_32)
+            if #available(macOS 26.0, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *) {
+                writeFast(string, base: base, col: col, styleID: id)
+                return
+            }
+        #endif
+        writePortable(string, base: base, col: col, styleID: id)
+    }
+
+    private mutating func writePortable(_ string: String, base: Int, col: Int, styleID id: UInt32) {
         var c = col
-        let text = string.utf8Span
-        let bytes = text.span
-        var characters = text.makeCharacterIterator()
-        var offset = 0
-        while offset < bytes.count {
-            let byte = bytes[offset]
-            let next = offset &+ 1
-            // Printable ASCII followed by ASCII, or by nothing, is a one-column character of its own.
-            if byte &- 0x20 < 0x5F, next == bytes.count || bytes[next] < 0x80 {
-                guard c < columns else { return }
-                storeNarrow(.ascii(byte, styleID: id), at: base, column: c)
-                c &+= 1
-                offset = next
-                continue
-            }
-            if characters.currentCodeUnitOffset != offset {
-                characters.reset(roundingForwardsFrom: offset)
-            }
-            guard let raw = characters.next() else { return }
-            offset = characters.currentCodeUnitOffset
+        for raw in string {
             let char = Self.isControl(raw) ? Self.replacement : raw
             let w = UnicodeWidth.displayWidth(of: char)
             guard w > 0 else { continue }
@@ -114,6 +106,46 @@ public struct ScreenBuffer: Sendable {
             }
         }
     }
+
+    #if !_pointerBitWidth(_32)
+        @available(macOS 26.0, iOS 26.0, tvOS 26.0, watchOS 26.0, visionOS 26.0, *)
+        private mutating func writeFast(_ string: String, base: Int, col: Int, styleID id: UInt32) {
+            var c = col
+            let text = string.utf8Span
+            let bytes = text.span
+            var characters = text.makeCharacterIterator()
+            var offset = 0
+            while offset < bytes.count {
+                let byte = bytes[offset]
+                let next = offset &+ 1
+                if byte &- 0x20 < 0x5F, next == bytes.count || bytes[next] < 0x80 {
+                    guard c < columns else { return }
+                    storeNarrow(.ascii(byte, styleID: id), at: base, column: c)
+                    c &+= 1
+                    offset = next
+                    continue
+                }
+                if characters.currentCodeUnitOffset != offset {
+                    characters.reset(roundingForwardsFrom: offset)
+                }
+                guard let raw = characters.next() else { return }
+                offset = characters.currentCodeUnitOffset
+                let char = Self.isControl(raw) ? Self.replacement : raw
+                let w = UnicodeWidth.displayWidth(of: char)
+                guard w > 0 else { continue }
+                if w == 2 {
+                    guard c + 1 < columns else { return }
+                    store(PackedCell(character: char, width: 2, styleID: id), at: base &+ c)
+                    store(PackedCell(character: "\0", width: 0, styleID: id), at: base &+ c &+ 1)
+                    c += 2
+                } else {
+                    guard c < columns else { return }
+                    storeNarrow(PackedCell(character: char, width: 1, styleID: id), at: base, column: c)
+                    c += 1
+                }
+            }
+        }
+    #endif
 
     /// The glyph a control character is shown as.
     public static let replacement: Character = "\u{FFFD}"
@@ -169,10 +201,13 @@ public struct ScreenBuffer: Sendable {
     /// Marks dirty every cell of `rows` that differs from `other`'s, which has the same dimensions: after a
     /// terminal scroll, the cells the scroll moved wrongly, such as a sidebar's, or the row it exposed.
     mutating func markDifferences(from other: ScreenBuffer, rows: Range<Int>) {
-        let mine = packed.span
-        let theirs = other.packed.span
-        for index in rows.lowerBound &* columns ..< rows.upperBound &* columns where mine[index] != theirs[index] {
-            dirty.mark(index)
+        let range = rows.lowerBound &* columns ..< rows.upperBound &* columns
+        packed.withSpan { mine in
+            other.packed.withSpan { theirs in
+                for index in range where mine[index] != theirs[index] {
+                    dirty.mark(index)
+                }
+            }
         }
     }
 
@@ -182,14 +217,15 @@ public struct ScreenBuffer: Sendable {
     func rowHash(_ row: Int) -> UInt64 {
         // Each cell is mixed on its own and the results are added, so no multiply waits for the one before it;
         // the column is mixed in so two cells that swap places change the hash.
-        var hash: UInt64 = 0
         let base = row &* columns
-        let cells = packed.span
-        for col in 0 ..< columns {
-            let cell = cells[base &+ col]
-            hash &+= (cell.low ^ UInt64(col) &* 0x9E37_79B9_7F4A_7C15) &* 0xBF58_476D_1CE4_E5B9 ^ cell.high
+        return packed.withSpan { cells in
+            var hash: UInt64 = 0
+            for col in 0 ..< columns {
+                let cell = cells[base &+ col]
+                hash &+= (cell.low ^ UInt64(col) &* 0x9E37_79B9_7F4A_7C15) &* 0xBF58_476D_1CE4_E5B9 ^ cell.high
+            }
+            return hash
         }
-        return hash
     }
 
     /// Replaces every cell in the buffer with `Cell.empty`, marking changed cells dirty.
@@ -256,23 +292,24 @@ public struct ScreenBuffer: Sendable {
 
         // Through a span: indexing the array would check its uniqueness on every store.
         let columns = columns
-        var cells = packed.mutableSpan
-        if delta > 0 {
-            // Scroll down: content moves up
-            for row in regionY ..< (regionY + regionHeight - delta) {
-                let dstBase = row &* columns
-                let srcBase = (row &+ delta) &* columns
-                for col in regionX ..< (regionX + regionWidth) {
-                    cells[dstBase &+ col] = cells[srcBase &+ col]
+        packed.withMutableSpan { cells in
+            if delta > 0 {
+                // Scroll down: content moves up
+                for row in regionY ..< (regionY + regionHeight - delta) {
+                    let dstBase = row &* columns
+                    let srcBase = (row &+ delta) &* columns
+                    for col in regionX ..< (regionX + regionWidth) {
+                        cells[dstBase &+ col] = cells[srcBase &+ col]
+                    }
                 }
-            }
-        } else {
-            let absDelta = -delta
-            for row in stride(from: regionY + regionHeight - 1, through: regionY + absDelta, by: -1) {
-                let dstBase = row &* columns
-                let srcBase = (row &- absDelta) &* columns
-                for col in regionX ..< (regionX + regionWidth) {
-                    cells[dstBase &+ col] = cells[srcBase &+ col]
+            } else {
+                let absDelta = -delta
+                for row in stride(from: regionY + regionHeight - 1, through: regionY + absDelta, by: -1) {
+                    let dstBase = row &* columns
+                    let srcBase = (row &- absDelta) &* columns
+                    for col in regionX ..< (regionX + regionWidth) {
+                        cells[dstBase &+ col] = cells[srcBase &+ col]
+                    }
                 }
             }
         }
@@ -284,9 +321,11 @@ public struct ScreenBuffer: Sendable {
     ///   space with unique storage, otherwise O(columns × rows).
     mutating func adoptDirtyCells(from source: ScreenBuffer) {
         precondition(columns == source.columns && rows == source.rows, "ScreenBuffer dimensions differ")
-        let sourceCells = source.packed.span
-        var destination = packed.mutableSpan
-        source.dirty.forEachDirtyIndex { index in destination[index] = sourceCells[index] }
+        source.packed.withSpan { sourceCells in
+            packed.withMutableSpan { destination in
+                source.dirty.forEachDirtyIndex { index in destination[index] = sourceCells[index] }
+            }
+        }
     }
 
     /// Copies every cell after a forced redraw without sharing either grid's storage.
@@ -294,10 +333,12 @@ public struct ScreenBuffer: Sendable {
     /// - Complexity: O(columns × rows) time; O(1) extra space with unique storage, otherwise O(columns × rows).
     mutating func adoptAllCells(from source: ScreenBuffer) {
         precondition(columns == source.columns && rows == source.rows, "ScreenBuffer dimensions differ")
-        let sourceCells = source.packed.span
-        var destination = packed.mutableSpan
-        for index in 0 ..< destination.count {
-            destination[index] = sourceCells[index]
+        source.packed.withSpan { sourceCells in
+            packed.withMutableSpan { destination in
+                for index in 0 ..< destination.count {
+                    destination[index] = sourceCells[index]
+                }
+            }
         }
     }
 

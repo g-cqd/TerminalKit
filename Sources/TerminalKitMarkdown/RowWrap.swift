@@ -1,3 +1,4 @@
+internal import AemiKernel
 internal import TerminalKitText
 
 /// Wraps a block's pieces to a width, across their styles: at spaces when a row has one, inside a word only when the word alone is too wide,
@@ -50,23 +51,23 @@ struct RowWrap {
     /// column wide and none is a control. A piece with any other byte is left to the grapheme walk, since a mark or a prepended
     /// character next to an ASCII byte joins it.
     private static func appendPrintableASCII(_ text: String, piece: Int32, to glyphs: inout [Glyph]) -> Bool {
-        let utf8 = text.utf8
-        let bytes = utf8.span
-        var index = 0
-        while index < bytes.count, bytes[index] &- 0x20 < 0x5F { index += 1 }
-        guard index == bytes.count else { return false }
-        for offset in 0 ..< bytes.count {
-            glyphs.append(
-                Glyph(
-                    piece: piece,
-                    start: Int32(offset),
-                    end: Int32(offset + 1),
-                    width: 1,
-                    isSpace: bytes[offset] == 0x20
+        text.withUTF8Span { bytes in
+            var index = 0
+            while index < bytes.count, bytes[index] &- 0x20 < 0x5F { index += 1 }
+            guard index == bytes.count else { return false }
+            for offset in 0 ..< bytes.count {
+                glyphs.append(
+                    Glyph(
+                        piece: piece,
+                        start: Int32(offset),
+                        end: Int32(offset + 1),
+                        width: 1,
+                        isSpace: bytes[offset] == 0x20
+                    )
                 )
-            )
+            }
+            return true
         }
-        return true
     }
 
     /// The widest hard line, and the widest word: what a table column needs to show a cell on one row, and at the least.

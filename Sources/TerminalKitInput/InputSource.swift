@@ -1,8 +1,15 @@
-import Darwin
 import Foundation
 import Synchronization
 import TerminalKitCodecs
 public import TerminalKitIO
+
+#if canImport(Darwin)
+    import Darwin
+#elseif canImport(Glibc)
+    import Glibc
+#elseif canImport(Musl)
+    import Musl
+#endif
 
 /// Async stream of input events from a terminal connection.
 public final class InputSource: Sendable {

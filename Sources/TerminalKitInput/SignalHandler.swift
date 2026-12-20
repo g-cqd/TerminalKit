@@ -1,8 +1,15 @@
 internal import CTerminalSignals
-internal import Darwin
 internal import Foundation
 internal import Synchronization
 internal import TerminalKitIO
+
+#if canImport(Darwin)
+    internal import Darwin
+#elseif canImport(Glibc)
+    internal import Glibc
+#elseif canImport(Musl)
+    internal import Musl
+#endif
 
 /// Delivers resize and shutdown signals on a dedicated thread, even during a blocking terminal read.
 ///

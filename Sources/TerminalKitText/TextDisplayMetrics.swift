@@ -1,3 +1,5 @@
+internal import AemiKernel
+
 /// Shared text-display measurements used by widgets and editor logic.
 public enum TextDisplayMetrics {
     /// Converts a character offset within a line to a terminal display column.
@@ -46,9 +48,8 @@ public enum TextDisplayMetrics {
 
     /// Computes the display width of a line accounting for tab stops.
     public static func displayWidth(of line: String, tabSize: Int = 4) -> Int {
-        var utf8 = line.utf8Span
-        if utf8.isKnownASCII || utf8.checkForASCII() {
-            let span = utf8.span
+        let asciiColumn: Int? = line.withUTF8Span { span in
+            for index in span.indices where span[index] >= 0x80 { return nil }
             let tabSpan = max(1, tabSize)
             var column = 0
             for index in span.indices {
@@ -58,6 +59,7 @@ public enum TextDisplayMetrics {
             }
             return column
         }
+        if let asciiColumn { return asciiColumn }
         var column = 0
         for char in line {
             if char == "\t" {

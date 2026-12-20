@@ -1,7 +1,10 @@
 import Foundation
 import TerminalKitCodecs
 public import TerminalKitIO
-import os
+
+#if canImport(os)
+    import os
+#endif
 
 /// A terminal-level scroll applied before diffing: DECSTBM confines it to the region and SU or SD moves the display,
 /// then the front buffer shifts to match, so the diff covers only the exposed rows and the cells the scroll wrongly
@@ -27,7 +30,9 @@ public struct ScrollHint: Sendable {
 /// `os_signpost` with a value `OSSignpostID`, not `OSSignposter`: an `OSSignposter` interval state is an
 /// object, measured at three allocations per interval, and signposts are enabled by default, so every
 /// flush paid for them. These calls make none.
-private let signpostLog = OSLog(subsystem: "com.kittytui.render", category: "frame")
+#if canImport(os)
+    private let signpostLog = OSLog(subsystem: "com.kittytui.render", category: "frame")
+#endif
 
 /// Double-buffered render pipeline with synchronized output.
 ///
@@ -52,7 +57,9 @@ public final class RenderPipeline {
 
     /// The open frame interval's signpost — only one frame in flight at a time per
     /// pipeline, so a single optional is sufficient.
-    private var activeFrameSignpost: OSSignpostID?
+    #if canImport(os)
+        private var activeFrameSignpost: OSSignpostID?
+    #endif
 
     /// The current number of columns in the render viewport.
     public var columns: Int { buffer.columns }
@@ -128,10 +135,12 @@ public final class RenderPipeline {
     public func beginFrame() {
         cursorRow = nil
         cursorCol = nil
-        guard signposts else { return }
-        let frameSignpost = OSSignpostID(log: signpostLog)
-        os_signpost(.begin, log: signpostLog, name: "frame", signpostID: frameSignpost)
-        activeFrameSignpost = frameSignpost
+        #if canImport(os)
+            guard signposts else { return }
+            let frameSignpost = OSSignpostID(log: signpostLog)
+            os_signpost(.begin, log: signpostLog, name: "frame", signpostID: frameSignpost)
+            activeFrameSignpost = frameSignpost
+        #endif
     }
 
     /// Marks a screen region for repaint on the next frame; overlapping marks are fine.
@@ -163,12 +172,16 @@ public final class RenderPipeline {
     ///
     /// - Throws: `TerminalError` if the underlying connection write fails.
     public func flush() throws(TerminalError) {
-        let flushSignpost = signposts ? OSSignpostID(log: signpostLog) : nil
-        if let flushSignpost { os_signpost(.begin, log: signpostLog, name: "flush", signpostID: flushSignpost) }
-        defer {
-            if let flushSignpost { os_signpost(.end, log: signpostLog, name: "flush", signpostID: flushSignpost) }
-            endFrameSignpost()
-        }
+        #if canImport(os)
+            let flushSignpost = signposts ? OSSignpostID(log: signpostLog) : nil
+            if let flushSignpost { os_signpost(.begin, log: signpostLog, name: "flush", signpostID: flushSignpost) }
+            defer {
+                if let flushSignpost { os_signpost(.end, log: signpostLog, name: "flush", signpostID: flushSignpost) }
+                endFrameSignpost()
+            }
+        #else
+            defer { endFrameSignpost() }
+        #endif
         outputBuffer.removeAll(keepingCapacity: true)
 
         EscapeSequences.appendBeginSyncUpdate(to: &outputBuffer)
@@ -265,14 +278,20 @@ public final class RenderPipeline {
     ///
     /// - Throws: `TerminalError` if the underlying connection write fails.
     public func forceRedraw() throws(TerminalError) {
-        let redrawSignpost = signposts ? OSSignpostID(log: signpostLog) : nil
-        if let redrawSignpost { os_signpost(.begin, log: signpostLog, name: "forceRedraw", signpostID: redrawSignpost) }
-        defer {
+        #if canImport(os)
+            let redrawSignpost = signposts ? OSSignpostID(log: signpostLog) : nil
             if let redrawSignpost {
-                os_signpost(.end, log: signpostLog, name: "forceRedraw", signpostID: redrawSignpost)
+                os_signpost(.begin, log: signpostLog, name: "forceRedraw", signpostID: redrawSignpost)
             }
-            endFrameSignpost()
-        }
+            defer {
+                if let redrawSignpost {
+                    os_signpost(.end, log: signpostLog, name: "forceRedraw", signpostID: redrawSignpost)
+                }
+                endFrameSignpost()
+            }
+        #else
+            defer { endFrameSignpost() }
+        #endif
         outputBuffer.removeAll(keepingCapacity: true)
 
         EscapeSequences.appendBeginSyncUpdate(to: &outputBuffer)
@@ -358,9 +377,11 @@ public final class RenderPipeline {
 
     /// Closes the frame interval `beginFrame()` opened, if one is open.
     private func endFrameSignpost() {
-        guard let frameSignpost = activeFrameSignpost else { return }
-        os_signpost(.end, log: signpostLog, name: "frame", signpostID: frameSignpost)
-        activeFrameSignpost = nil
+        #if canImport(os)
+            guard let frameSignpost = activeFrameSignpost else { return }
+            os_signpost(.end, log: signpostLog, name: "frame", signpostID: frameSignpost)
+            activeFrameSignpost = nil
+        #endif
     }
 
     /// Resizes both the front and back buffers to the new viewport dimensions.

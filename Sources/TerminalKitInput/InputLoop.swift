@@ -1,5 +1,12 @@
-internal import Darwin
 internal import TerminalKitIO
+
+#if canImport(Darwin)
+    internal import Darwin
+#elseif canImport(Glibc)
+    internal import Glibc
+#elseif canImport(Musl)
+    internal import Musl
+#endif
 
 /// The input thread's work: wait for bytes or a wake-up, read, route, and yield the events, until stopped or
 /// the terminal fails.

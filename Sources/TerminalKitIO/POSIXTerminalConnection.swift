@@ -1,6 +1,18 @@
-public import Darwin
+internal import CTerminalSignals
 import Synchronization
-import System
+
+#if canImport(Darwin)
+    public import Darwin
+#elseif canImport(Glibc)
+    public import Glibc
+#elseif canImport(Musl)
+    public import Musl
+#endif
+#if canImport(System)
+    import System
+#else
+    import SystemPackage
+#endif
 
 // SAFETY: the descriptors are immutable, the saved termios sits in a `Mutex`, and POSIX read and write on a
 // descriptor are thread-safe.
@@ -136,7 +148,13 @@ public final class POSIXTerminalConnection: TerminalConnection, @unchecked Senda
         }
         guard ready > 0 else { return 0 }
         // SAFETY: `buffer` is the caller's live buffer.
-        return retryOnInterrupt { Int(Darwin.read(fd, buffer.baseAddress, buffer.count)) }
+        #if canImport(Darwin)
+            return retryOnInterrupt { Int(Darwin.read(fd, buffer.baseAddress, buffer.count)) }
+        #elseif canImport(Glibc)
+            return retryOnInterrupt { Int(Glibc.read(fd, buffer.baseAddress, buffer.count)) }
+        #elseif canImport(Musl)
+            return retryOnInterrupt { Int(Musl.read(fd, buffer.baseAddress, buffer.count)) }
+        #endif
     }
 
     /// Queries the terminal window size via `ioctl(TIOCGWINSZ)`.
@@ -147,7 +165,6 @@ public final class POSIXTerminalConnection: TerminalConnection, @unchecked Senda
     /// - Throws: `TerminalError.failedToGetSize` if no descriptor reports a valid size.
     public func getSize() throws(TerminalError) -> TerminalSize {
         var ws = winsize()
-        let tiocgwinsz = UInt(TIOCGWINSZ)
         var candidateFds = [fd]
         if fd != STDOUT_FILENO {
             candidateFds.append(STDOUT_FILENO)
@@ -157,7 +174,7 @@ public final class POSIXTerminalConnection: TerminalConnection, @unchecked Senda
         }
 
         for tryFd in candidateFds {
-            if retryOnInterrupt({ Int(ioctl(tryFd, tiocgwinsz, &ws)) }) == 0,
+            if unsafe tk_ioctl_winsize(tryFd, &ws) == 0,
                 ws.ws_col > 0,
                 ws.ws_row > 0
             {

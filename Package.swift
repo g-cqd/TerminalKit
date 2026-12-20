@@ -13,7 +13,7 @@ let strictSettings: [SwiftSetting] = [
 
 let package = Package(
     name: "TerminalKit",
-    platforms: [.macOS(.v26)],
+    platforms: [.macOS(.v15), .iOS(.v18), .tvOS(.v18), .watchOS(.v11), .visionOS(.v2)],
     products: [
         .library(name: "TerminalKitCore", targets: ["TerminalKitCore"]),
         .library(name: "TerminalKitTestSupport", targets: ["TerminalKitTestSupport"]),
@@ -27,8 +27,9 @@ let package = Package(
         .library(name: "TerminalKit", targets: ["TerminalKit"])
     ],
     dependencies: [
-        .package(url: "https://github.com/g-cqd/Aemi.git", from: "0.1.10"),
-        .package(url: "https://github.com/g-cqd/AemiMarkdown.git", from: "0.1.2")
+        .package(url: "https://github.com/g-cqd/Aemi.git", from: "0.1.11"),
+        .package(url: "https://github.com/g-cqd/AemiMarkdown.git", from: "0.1.2"),
+        .package(url: "https://github.com/apple/swift-system.git", from: "1.4.0")
     ],
     targets: [
         .target(
@@ -48,6 +49,10 @@ let package = Package(
         ),
         .target(
             name: "TerminalKitIO",
+            dependencies: [
+                "CTerminalSignals",
+                .product(name: "SystemPackage", package: "swift-system", condition: .when(platforms: [.linux]))
+            ],
             path: "Sources/TerminalKitIO",
             swiftSettings: strictSettings
         ),
@@ -65,6 +70,7 @@ let package = Package(
         .target(
             name: "TerminalKitRender",
             dependencies: [
+                .product(name: "AemiKernel", package: "Aemi"),
                 "TerminalKitCodecs", "TerminalKitStyle", "TerminalKitIO", "TerminalKitText"
             ],
             path: "Sources/TerminalKitRender",
@@ -91,6 +97,7 @@ let package = Package(
         .target(
             name: "TerminalKitMarkdown",
             dependencies: [
+                .product(name: "AemiKernel", package: "Aemi"),
                 "TerminalKitText", "TerminalKitStyle", .product(name: "AemiMarkdown", package: "AemiMarkdown")
             ],
             path: "Sources/TerminalKitMarkdown",

@@ -13,11 +13,18 @@ public enum SystemAppearance {
     public static let askAgain: [Duration] = [.milliseconds(150), .seconds(1)]
 
     /// Calls `onChange` whenever macOS switches between light and dark, until the returned watch is released.
+    /// On platforms without `DistributedNotificationCenter` (iOS/tvOS/watchOS/visionOS/Linux), returns an inert watch.
     public static func watch(_ onChange: @escaping @Sendable () -> Void) -> Watch {
-        Watch(
-            DistributedNotificationCenter.default()
-                .addObserver(forName: Notification.Name(notificationName), object: nil, queue: nil) { _ in onChange() }
-        )
+        #if os(macOS)
+            Watch(
+                DistributedNotificationCenter.default()
+                    .addObserver(forName: Notification.Name(notificationName), object: nil, queue: nil) { _ in
+                        onChange()
+                    }
+            )
+        #else
+            Watch()
+        #endif
     }
 
     /// Calls `action` after each wait of `delays` whenever `changes` reports a change, until the task is cancelled or `changes` ends.
@@ -39,10 +46,14 @@ public enum SystemAppearance {
 
     /// A registered observer of the system appearance. Releasing it removes the observer.
     public final class Watch {
-        private let observer: any NSObjectProtocol
+        #if os(macOS)
+            private let observer: any NSObjectProtocol
 
-        fileprivate init(_ observer: any NSObjectProtocol) { self.observer = observer }
+            fileprivate init(_ observer: any NSObjectProtocol) { self.observer = observer }
 
-        deinit { DistributedNotificationCenter.default().removeObserver(observer) }
+            deinit { DistributedNotificationCenter.default().removeObserver(observer) }
+        #else
+            fileprivate init() {}
+        #endif
     }
 }

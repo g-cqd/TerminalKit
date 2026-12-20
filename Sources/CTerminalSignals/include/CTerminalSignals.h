@@ -2,6 +2,10 @@
 #define C_TERMINAL_SIGNALS_H
 
 #include <stdint.h>
+#include <sys/ioctl.h>
+
+// Non-variadic POSIX TIOCGWINSZ wrapper (works identically on Darwin, glibc, and musl).
+int tk_ioctl_winsize(int fd, struct winsize *ws);
 
 // All lifecycle calls are serialized by the Swift owner. The two descriptors and
 // the reader thread live until process exit: closing a descriptor while an OS

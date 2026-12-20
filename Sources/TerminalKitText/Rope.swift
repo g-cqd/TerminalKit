@@ -1,3 +1,4 @@
+internal import AemiKernel
 public import Foundation
 import Synchronization
 
@@ -296,10 +297,13 @@ public struct Rope: Sendable {
     }
 
     static func countNewlines(in data: Data) -> Int {
-        let bytes = data.span
-        var count = 0
-        for index in bytes.indices where bytes[index] == 0x0A { count &+= 1 }
-        return count
+        data.withUnsafeBytes { raw in
+            let bytes = unsafe raw.bindMemory(to: UInt8.self)
+            let span = unsafe Span(_unsafeElements: bytes)
+            var count = 0
+            for index in span.indices where span[index] == 0x0A { count &+= 1 }
+            return count
+        }
     }
 }
 
@@ -325,7 +329,7 @@ extension Rope: LineSource {
             }
         }
         if let lent { return try lent.get() }
-        return try body(gathered.span)
+        return try gathered.withSpan(body)
     }
 }
 
@@ -508,19 +512,21 @@ enum RopeNode: Sendable {
         switch self {
             case .leaf(let leaf):
                 let bytes = leaf.data
-                let span = bytes.span
-                var start = bytes.startIndex
-                for offset in span.indices where span[offset] == 0x0A {
-                    let split = bytes.startIndex + offset
-                    if start < split {
-                        current.append(bytes[start ..< split])
+                bytes.withUnsafeBytes { raw in
+                    let span = unsafe Span(_unsafeElements: raw.bindMemory(to: UInt8.self))
+                    var start = bytes.startIndex
+                    for offset in span.indices where span[offset] == 0x0A {
+                        let split = bytes.startIndex + offset
+                        if start < split {
+                            current.append(bytes[start ..< split])
+                        }
+                        lines.append(String(decoding: current, as: UTF8.self))
+                        current.removeAll(keepingCapacity: true)
+                        start = bytes.index(after: split)
                     }
-                    lines.append(String(decoding: current, as: UTF8.self))
-                    current.removeAll(keepingCapacity: true)
-                    start = bytes.index(after: split)
-                }
-                if start < bytes.endIndex {
-                    current.append(bytes[start ..< bytes.endIndex])
+                    if start < bytes.endIndex {
+                        current.append(bytes[start ..< bytes.endIndex])
+                    }
                 }
             case .branch(let branch):
                 branch.left.collectLines(into: &lines, current: &current)
@@ -542,28 +548,30 @@ enum RopeNode: Sendable {
         }
         switch self {
             case .leaf(let leaf):
-                let bytes = leaf.data.span
-                var start = foundStart ? 0 : nil
-                for index in bytes.indices {
-                    let byte = bytes[index]
-                    if !foundStart {
-                        guard remainingNewlines == 0 else {
-                            if byte == 0x0A { remainingNewlines -= 1 }
-                            continue
+                leaf.data.withUnsafeBytes { raw in
+                    let bytes = unsafe Span(_unsafeElements: raw.bindMemory(to: UInt8.self))
+                    var start = foundStart ? 0 : nil
+                    for index in bytes.indices {
+                        let byte = bytes[index]
+                        if !foundStart {
+                            guard remainingNewlines == 0 else {
+                                if byte == 0x0A { remainingNewlines -= 1 }
+                                continue
+                            }
+                            foundStart = true
+                            start = index
                         }
-                        foundStart = true
-                        start = index
-                    }
-                    if byte == 0x0A {
-                        if let start, start < index {
-                            out.append(leaf.data[start ..< index])
+                        if byte == 0x0A {
+                            if let start, start < index {
+                                out.append(leaf.data[start ..< index])
+                            }
+                            finished = true
+                            return
                         }
-                        finished = true
-                        return
                     }
-                }
-                if let start, start < bytes.count {
-                    out.append(leaf.data[start ..< bytes.count])
+                    if let start, start < bytes.count {
+                        out.append(leaf.data[start ..< bytes.count])
+                    }
                 }
             case .branch(let branch):
                 branch.left.appendLine(
@@ -635,13 +643,15 @@ enum RopeNode: Sendable {
         precondition(n > 0)
         switch self {
             case .leaf(let leaf):
-                var seen = 0
-                let bytes = leaf.data.span
-                for index in bytes.indices where bytes[index] == 0x0A {
-                    seen += 1
-                    if seen == n { return index + 1 }
+                return leaf.data.withUnsafeBytes { raw in
+                    var seen = 0
+                    let bytes = unsafe Span(_unsafeElements: raw.bindMemory(to: UInt8.self))
+                    for index in bytes.indices where bytes[index] == 0x0A {
+                        seen += 1
+                        if seen == n { return index + 1 }
+                    }
+                    return leaf.data.count
                 }
-                return leaf.data.count
             case .branch(let branch):
                 let leftNewlines = branch.left.newlineCount
                 if n <= leftNewlines {

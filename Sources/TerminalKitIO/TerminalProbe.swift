@@ -1,5 +1,12 @@
-internal import Darwin
 internal import Synchronization
+
+#if canImport(Darwin)
+    internal import Darwin
+#elseif canImport(Glibc)
+    internal import Glibc
+#elseif canImport(Musl)
+    internal import Musl
+#endif
 
 /// Asks the terminal what it supports, instead of reading environment variables and guessing.
 ///

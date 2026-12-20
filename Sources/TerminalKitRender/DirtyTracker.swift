@@ -1,3 +1,5 @@
+internal import AemiKernel
+
 /// Bitset-based dirty region tracker for screen buffer.
 public struct DirtyTracker: Sendable, Equatable {
     private var bits: ContiguousArray<UInt64>
@@ -65,14 +67,15 @@ public struct DirtyTracker: Sendable, Equatable {
     @inline(__always)
     func forEachDirtyIndex(_ body: (Int) -> Void) {
         guard firstTouched <= lastTouched else { return }
-        let words = bits.span
-        for word in firstTouched ... lastTouched {
-            var remaining = words[word]
-            // `markAll()` sets the last word's bits past `capacity` too; they name no cell.
-            if word == words.count &- 1, capacity & 63 != 0 { remaining &= (1 &<< UInt64(capacity & 63)) &- 1 }
-            while remaining != 0 {
-                body(word &<< 6 &+ remaining.trailingZeroBitCount)
-                remaining &= remaining &- 1
+        bits.withSpan { words in
+            for word in firstTouched ... lastTouched {
+                var remaining = words[word]
+                // `markAll()` sets the last word's bits past `capacity` too; they name no cell.
+                if word == words.count &- 1, capacity & 63 != 0 { remaining &= (1 &<< UInt64(capacity & 63)) &- 1 }
+                while remaining != 0 {
+                    body(word &<< 6 &+ remaining.trailingZeroBitCount)
+                    remaining &= remaining &- 1
+                }
             }
         }
     }
@@ -96,8 +99,9 @@ public struct DirtyTracker: Sendable, Equatable {
     public mutating func clear() {
         guard firstTouched <= lastTouched else { return }
         let touched = firstTouched ... lastTouched
-        var words = bits.mutableSpan
-        for word in touched { words[word] = 0 }
+        bits.withMutableSpan { words in
+            for word in touched { words[word] = 0 }
+        }
         firstTouched = .max
         lastTouched = -1
     }
@@ -105,10 +109,11 @@ public struct DirtyTracker: Sendable, Equatable {
     public var isEmpty: Bool {
         // OR-reduce the touched words — any non-zero means dirty cells exist
         guard firstTouched <= lastTouched else { return true }
-        let words = bits.span
-        var acc: UInt64 = 0
-        for word in firstTouched ... lastTouched { acc |= words[word] }
-        return acc == 0
+        return bits.withSpan { words in
+            var acc: UInt64 = 0
+            for word in firstTouched ... lastTouched { acc |= words[word] }
+            return acc == 0
+        }
     }
 
     /// Two trackers are equal when they mark the same cells; which words were touched is bookkeeping.

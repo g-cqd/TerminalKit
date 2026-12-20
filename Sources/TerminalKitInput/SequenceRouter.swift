@@ -353,7 +353,7 @@ public struct SequenceRouter: Sendable {
     /// Feed a chunk of bytes and collect all emitted events.
     public mutating func feedAll(_ bytes: [UInt8]) -> [InputEvent] {
         var events: [InputEvent] = []
-        feedAll(bytes.span, into: &events)
+        bytes.withSpan { feedAll($0, into: &events) }
         return events
     }
 
