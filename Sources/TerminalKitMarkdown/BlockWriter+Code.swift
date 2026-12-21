@@ -1,15 +1,34 @@
 internal import AemiMarkdown
+internal import AemiMath
 internal import TerminalKitStyle
 internal import TerminalKitText
 
 extension BlockWriter {
     /// A code block: its language on a row of its own, then its lines after the gutter, cut at the width rather than at spaces, since code
-    /// does not reflow. An HTML block is its lines, as written, with no gutter — except lines that are solely `<br>` tags
+    /// does not reflow. Display math (`$$` or ```` ```math ```` / ```` ```latex ````) renders as 2D Unicode box art via `AemiMath`.
+    /// An HTML block is its lines, as written, with no gutter — except lines that are solely `<br>` tags
     /// (CommonMark condition 7), which render as blank line breaks.
     mutating func emitCode(_ code: CodeBlock) {
         if code.isHTML, Self.isAllLineBreakLines(code.lines, in: document.source) {
             for _ in 0 ..< Swift.max(1, code.lines.count) { emit([]) }
             return
+        }
+        let langLower = code.language?.lowercased() ?? ""
+        if !code.isHTML, code.isMath || langLower == "math" || langLower == "latex" || langLower == "tex" {
+            let raw = code.lines.map { InlineCollector.string(document.source[$0.range]) }.joined(separator: "\n")
+            if let renderedLines = MathUnicodeRenderer.renderDisplayLines(raw), !renderedLines.isEmpty {
+                let style = theme.text.applying(theme.code)
+                let gutter = [StyledRun(theme.codeGutter, style: theme.codeRule)]
+                frames.append(Frame(first: gutter, rest: gutter))
+                for line in renderedLines {
+                    emitWrapped(
+                        [Piece(text: line, style: style, source: nil, isVerbatim: false)],
+                        breaksAnywhere: true
+                    )
+                }
+                frames.removeLast()
+                return
+            }
         }
         let base = code.isHTML ? theme.text.applying(theme.html) : theme.text.applying(theme.codeBlock)
         let open = code.isHTML ? nil : theme.codeOpen

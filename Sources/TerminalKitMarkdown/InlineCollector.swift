@@ -1,4 +1,5 @@
 internal import AemiMarkdown
+internal import AemiMath
 internal import TerminalKitStyle
 
 /// The pieces of one leaf block's inlines, in the styles they nest in: emphasis, code, links and the rest over the block's own style.
@@ -11,6 +12,10 @@ struct InlineCollector {
     /// The links open around the current inline: their target, and the first piece of their text.
     private var links: [(target: String, source: Range<Int>?, firstPiece: Int)] = []
     private var codeDepth = 0
+    private var mathDepth = 0
+    private var mathBuffer = ""
+    private var mathStart: Int?
+    private var mathEnd: Int?
     /// Drops a soft break or leading horizontal spaces immediately after an HTML `<br>` tag (matching HTML collapsing
     /// so `<br> next` and `<br>\nnext` don't emit a spurious leading space or double line break).
     private var trimAfterBreak = false
@@ -33,9 +38,18 @@ struct InlineCollector {
             case .emphasis: styles.append(style.applying(theme.emphasis))
             case .strong: styles.append(style.applying(theme.strong))
             case .strikethrough: styles.append(style.applying(theme.strikethrough))
-            case .codeSpan, .math:
+            case .codeSpan:
                 trimAfterBreak = false
                 codeDepth += 1
+                styles.append(style.applying(theme.code))
+            case .math:
+                trimAfterBreak = false
+                mathDepth += 1
+                if mathDepth == 1 {
+                    mathBuffer = ""
+                    mathStart = nil
+                    mathEnd = nil
+                }
                 styles.append(style.applying(theme.code))
             case .link, .image:
                 links.append((target: "", source: nil, firstPiece: collected.count))
@@ -47,9 +61,24 @@ struct InlineCollector {
     }
 
     mutating func exit(_ node: MarkdownNode) {
+        let activeStyle = style
         styles.removeLast()
         switch node.kind {
-            case .codeSpan, .math: codeDepth -= 1
+            case .codeSpan: codeDepth -= 1
+            case .math:
+                mathDepth -= 1
+                if mathDepth == 0 {
+                    let raw = mathBuffer
+                    let sourceRange = mathStart.flatMap { s in mathEnd.map { s ..< $0 } }
+                    mathBuffer = ""
+                    mathStart = nil
+                    mathEnd = nil
+                    let rendered = MathUnicodeRenderer.renderInline(raw) ?? raw
+                    // Rendered math is transformed from TeX into Unicode (not byte-for-byte source), so `source`
+                    // stays `nil` when transformed (matching synthetic chrome) and preserves `sourceRange` when unchanged.
+                    let runSource = rendered == raw ? sourceRange : nil
+                    collected.append(Piece(text: rendered, style: activeStyle, source: runSource, isVerbatim: true))
+                }
             case .link, .image:
                 let link = links.removeLast()
                 if node.kind == .image { chrome("]", styles[styles.count - 1].applying(theme.link)) }
@@ -64,6 +93,18 @@ struct InlineCollector {
     }
 
     mutating func leaf(_ node: MarkdownNode, parent: MarkdownNode?, in document: MarkdownDocument) {
+        if mathDepth > 0 {
+            switch node.kind {
+                case .text:
+                    if mathStart == nil { mathStart = node.range.lowerBound }
+                    mathEnd = node.range.upperBound
+                    mathBuffer += Self.string(document.source[node.range])
+                case .softBreak:
+                    mathBuffer.append(" ")
+                default: break
+            }
+            return
+        }
         switch node.kind {
             case .text where parent?.kind == .autolink:
                 trimAfterBreak = false

@@ -101,4 +101,14 @@ struct MarkdownInlineTests {
         // Standalone `<br>` on its own line (CommonMark HTML block condition 7) becomes an empty line, not literal `<br>`.
         #expect(Rendered.rows("first\n\n\(tag)\n\nsecond") == ["first", "", "", "", "second"])
     }
+
+    @Test func `inline and display LaTeX math render as Unicode and 2D box art without dependencies`() {
+        let inlineRows = Rendered.rows(#"Check $\alpha^2 + \beta_i \leq \mathbb{R}$."#)
+        #expect(inlineRows.joined().contains("\u{03B1}\u{00B2}"))
+        #expect(inlineRows.joined().contains("\u{2264}"))
+        #expect(inlineRows.joined().contains("\u{211D}"))
+
+        let displayRows = Rendered.rows("$$\n\\frac{a + b}{c}\n$$")
+        #expect(displayRows.contains { $0.contains("\u{2500}") }, "display fraction renders horizontal Unicode bar")
+    }
 }

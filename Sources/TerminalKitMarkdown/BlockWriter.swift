@@ -113,7 +113,7 @@ struct BlockWriter {
                 tight.append(false)
             case .codeBlock, .htmlBlock:
                 beginBlock()
-                code = CodeBlock(isHTML: node.kind == .htmlBlock)
+                code = CodeBlock(isHTML: node.kind == .htmlBlock, isMath: node.kind == .codeBlock && node.payload == 2)
             case .table:
                 beginBlock()
                 table = TableBuilder(columns: node.payload)

@@ -97,17 +97,27 @@ struct MarkdownPropertyTests {
         }
     }
 
-    /// The source bytes of what a reader should see: text, raw HTML, code, footnote labels, entities.
+    /// The source bytes of what a reader should see verbatim: text, raw HTML, code, footnote labels, entities.
+    /// Excludes LaTeX `.math` spans and `$$` display math blocks whose TeX commands are transformed into Unicode math glyphs.
     static func visibleBytes(_ document: MarkdownDocument) -> Set<Int> {
         var bytes = Set<Int>()
         for block in document.topLevelBlocks {
             var events = document.events(of: block)
+            var mathDepth = 0
             while let event = events.next() {
-                guard case .leaf(let node) = event else { continue }
-                switch node.kind {
-                    case .text, .htmlInline, .codeLine, .footnoteReference, .footnoteLabel, .entity:
-                        for index in node.range where document.source[index] > 0x20 && document.source[index] < 0x7F {
-                            bytes.insert(index)
+                switch event {
+                    case .enter(let node) where node.kind == .math || (node.kind == .codeBlock && node.payload == 2):
+                        mathDepth += 1
+                    case .exit(let node) where node.kind == .math || (node.kind == .codeBlock && node.payload == 2):
+                        mathDepth = Swift.max(0, mathDepth - 1)
+                    case .leaf(let node) where mathDepth == 0:
+                        switch node.kind {
+                            case .text, .htmlInline, .codeLine, .footnoteReference, .footnoteLabel, .entity:
+                                for index in node.range
+                                where document.source[index] > 0x20 && document.source[index] < 0x7F {
+                                    bytes.insert(index)
+                                }
+                            default: break
                         }
                     default: break
                 }
