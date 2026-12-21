@@ -32,7 +32,7 @@ let package = Package(
         // For the probe that reads the thread's instructions and counts allocations: the revision TerminalKit itself pins.
         .package(url: "https://github.com/g-cqd/Aemi.git", from: "0.1.13"),
         // The parser the probe reads documents with: the revision TerminalKit itself pins.
-        .package(url: "https://github.com/g-cqd/AemiMarkdown.git", from: "0.1.2")
+        .package(url: "https://github.com/g-cqd/AemiMarkdown.git", from: "0.1.3")
     ],
     targets: [
         // The thresholds every suite shares.
