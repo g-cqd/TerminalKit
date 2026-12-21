@@ -31,4 +31,18 @@ struct NotificationsTests {
         let asString = String(bytes: bytes, encoding: .utf8) ?? ""
         #expect(!asString.contains("p=body"))
     }
+
+    @Test
+    func `notify strips C0 and C1 control bytes to prevent OSC escape injection`() {
+        let injectedTitle = "Done\u{1B}\\\u{1B}]52;c;ZXZpbA==\u{07}\u{9C}"
+        let injectedBody = "Line1\n\u{1B}[31mred\u{7F}"
+        let bytes = EscapeSequences.notify(title: injectedTitle, body: injectedBody)
+        // Only the two framing ESC ] openings and two ESC \ terminators may contain 0x1B.
+        let escCount = bytes.filter { $0 == 0x1b }.count
+        #expect(escCount == 4)
+        #expect(!bytes.contains(0x07))
+        #expect(!bytes.contains(0x7f))
+        let asString = String(bytes: bytes, encoding: .utf8) ?? ""
+        #expect(!asString.contains("\u{9C}"))
+    }
 }

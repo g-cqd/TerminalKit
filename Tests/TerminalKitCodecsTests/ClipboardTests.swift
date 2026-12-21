@@ -31,6 +31,16 @@ struct ClipboardTests {
         #expect(bytes == expected)
     }
 
+    @Test
+    func `setClipboard strips non-base64 and control bytes to prevent OSC breakout`() {
+        let bytes = EscapeSequences.setClipboard("SGVsbG8=\u{1B}\\\u{1B}]0;pwned\u{07}")
+        let escCount = bytes.filter { $0 == 0x1b }.count
+        #expect(escCount == 2)
+        #expect(!bytes.contains(0x07))
+        let body = String(bytes: Array(bytes[2 ..< bytes.count - 2]), encoding: .utf8) ?? ""
+        #expect(body == "52;c;SGVsbG8=0pwned")
+    }
+
     @Test(arguments: ["\u{07}", "\u{1B}\\"])
     func `a clipboard reply decodes its base64 to text, whichever terminator ends it`(terminator: String) {
         let reply = Array("\u{1B}]52;c;SGVsbG8=\(terminator)".utf8)

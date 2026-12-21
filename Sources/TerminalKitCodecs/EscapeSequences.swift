@@ -167,13 +167,19 @@ public enum EscapeSequences: Sendable {
 
     /// Set the system clipboard to the provided base64-encoded content via OSC 52.
     ///
+    /// Set clipboard content via OSC 52 (`ESC ] 52 ; c ; <base64> ST`).
+    ///
     /// - Parameter base64Content: A base64-encoded string representing the desired clipboard payload.
+    ///   Non-base64 characters (including control bytes such as `ESC`, `BEL`, or `;`) are stripped so
+    ///   untrusted payloads cannot break out of the OSC 52 sequence (CWE-150).
     /// - Returns: Raw bytes for the `OSC 52 ; c ; <base64> ST` sequence.
     public static func setClipboard(_ base64Content: String) -> [UInt8] {
         // OSC 52 ; c ; <base64> ST
         var bytes: [UInt8] = [0x1b, 0x5d]  // ESC ]
         bytes.append(contentsOf: "52;c;".utf8)
-        bytes.append(contentsOf: base64Content.utf8)
+        for b in base64Content.utf8 where isRFC4648Base64Byte(b) {
+            bytes.append(b)
+        }
         bytes.append(0x1b)  // ESC
         bytes.append(0x5c)  // \ (ST)
         return bytes
@@ -190,6 +196,9 @@ public enum EscapeSequences: Sendable {
     /// Send a desktop notification via the Kitty OSC 99 protocol.
     ///
     /// When `body` is non-empty, a second OSC 99 segment is appended carrying the body text.
+    /// Control characters (C0 `0x00...0x1F`, `DEL` `0x7F`, and C1 `U+0080...U+009F`) are stripped from
+    /// both `title` and `body` so untrusted text cannot terminate OSC 99 early or inject terminal
+    /// escape sequences (CWE-150).
     ///
     /// - Parameters:
     ///   - title: The notification title.
@@ -199,18 +208,36 @@ public enum EscapeSequences: Sendable {
         // OSC 99 ; i=1:d=0:p=title ; <title> ST
         var bytes: [UInt8] = [0x1b, 0x5d]  // ESC ]
         bytes.append(contentsOf: "99;i=1:d=0:p=title;".utf8)
-        bytes.append(contentsOf: title.utf8)
+        appendSanitizedOSCPayload(title, to: &bytes)
         bytes.append(0x1b)
         bytes.append(0x5c)
         if !body.isEmpty {
             bytes.append(0x1b)
             bytes.append(0x5d)
             bytes.append(contentsOf: "99;i=1:d=0:p=body;".utf8)
-            bytes.append(contentsOf: body.utf8)
+            appendSanitizedOSCPayload(body, to: &bytes)
             bytes.append(0x1b)
             bytes.append(0x5c)
         }
         return bytes
+    }
+
+    private static func isRFC4648Base64Byte(_ byte: UInt8) -> Bool {
+        (0x41 ... 0x5A).contains(byte)  // A-Z
+            || (0x61 ... 0x7A).contains(byte)  // a-z
+            || (0x30 ... 0x39).contains(byte)  // 0-9
+            || byte == 0x2B || byte == 0x2F || byte == 0x3D  // + / =
+            || byte == 0x2D || byte == 0x5F  // URL-safe - _
+    }
+
+    private static func appendSanitizedOSCPayload(_ text: String, to bytes: inout [UInt8]) {
+        for scalar in text.unicodeScalars {
+            let v = scalar.value
+            if v <= 0x1F || v == 0x7F || (0x80 ... 0x9F).contains(v) {
+                continue
+            }
+            bytes.append(contentsOf: scalar.utf8)
+        }
     }
 
     // MARK: - Focus Events
