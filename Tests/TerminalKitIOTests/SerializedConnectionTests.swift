@@ -1,6 +1,6 @@
+internal import AemiKernel
 internal import Dispatch
 internal import Foundation
-internal import Synchronization
 import Testing
 
 @testable import TerminalKitIO
@@ -11,7 +11,7 @@ import Testing
 struct SerializedConnectionTests {
     /// Appends a write one byte at a time, so two writes that overlap in time interleave in the log.
     private final class ByteWise: TerminalConnection {
-        private let log = Mutex<[UInt8]>([])
+        private let log = Lock<[UInt8]>([])
         var bytes: [UInt8] { log.withLock { $0 } }
         func read(into buffer: UnsafeMutableRawBufferPointer) throws(TerminalError) -> Int { 0 }
         func write(_ bytes: [UInt8]) throws(TerminalError) {

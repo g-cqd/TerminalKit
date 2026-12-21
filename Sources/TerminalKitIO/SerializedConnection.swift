@@ -1,4 +1,4 @@
-internal import Synchronization
+internal import AemiKernel
 
 /// A connection whose writes never overlap in time, so two writers cannot cut each other's bytes in two.
 ///
@@ -8,7 +8,7 @@ internal import Synchronization
 /// up a write.
 public final class SerializedConnection: TerminalConnection {
     private let inner: any TerminalConnection
-    private let writeLock = Mutex(())
+    private let writeLock = Lock(())
 
     public init(_ inner: any TerminalConnection) { self.inner = inner }
 

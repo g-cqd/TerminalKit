@@ -27,8 +27,8 @@ let package = Package(
         .library(name: "TerminalKit", targets: ["TerminalKit"])
     ],
     dependencies: [
-        .package(url: "https://github.com/g-cqd/Aemi.git", from: "0.1.13"),
-        .package(url: "https://github.com/g-cqd/AemiMarkdown.git", from: "0.3.1"),
+        .package(url: "https://github.com/g-cqd/Aemi.git", from: "0.1.14"),
+        .package(url: "https://github.com/g-cqd/AemiMarkdown.git", from: "0.3.2"),
         .package(url: "https://github.com/apple/swift-system.git", from: "1.4.0")
     ],
     targets: [
@@ -170,3 +170,17 @@ let package = Package(
         )
     ]
 )
+
+let aemiLockTargets: Set<String> = [
+    "TerminalKitIO", "TerminalKitInput", "TerminalKitRender", "TerminalKitText",
+    "TerminalKitIOTests", "TerminalKitInputTests", "TerminalKitRenderTests"
+]
+for target in package.targets where aemiLockTargets.contains(target.name) {
+    let hasKernel = target.dependencies.contains {
+        if case .productItem(name: "AemiKernel", _, _, _) = $0 { return true }
+        return false
+    }
+    if !hasKernel {
+        target.dependencies.append(.product(name: "AemiKernel", package: "Aemi"))
+    }
+}

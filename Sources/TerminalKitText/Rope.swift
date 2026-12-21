@@ -1,6 +1,5 @@
 internal import AemiKernel
 public import Foundation
-import Synchronization
 
 // The persistent tree and its storage share one file; the size exception is tracked in g-cqd/Atelier#1.
 // swiftlint:disable file_length
@@ -357,7 +356,7 @@ extension Rope {
             var text: String?
             var lines: [String]?
         }
-        private let caches = Mutex(Caches())
+        private let caches = Lock(Caches())
         var cachedText: String? {
             get { caches.withLock { $0.text } }
             set { caches.withLock { $0.text = newValue } }

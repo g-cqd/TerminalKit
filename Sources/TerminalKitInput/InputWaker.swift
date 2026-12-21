@@ -1,4 +1,4 @@
-internal import Synchronization
+internal import AemiKernel
 
 #if canImport(Darwin)
     internal import Darwin
@@ -18,7 +18,7 @@ final class InputWaker: Sendable {
         var open: Bool
     }
 
-    private let pipe: Mutex<Pipe>
+    private let pipe: Lock<Pipe>
 
     /// The descriptor to poll, fixed for the waker's life.
     let readDescriptor: Int32
@@ -39,7 +39,7 @@ final class InputWaker: Sendable {
         _ = fcntl(ends[1], F_SETFD, FD_CLOEXEC)
         _ = fcntl(ends[1], F_SETFL, O_NONBLOCK)
         readDescriptor = ends[0]
-        pipe = Mutex(Pipe(read: ends[0], write: ends[1], open: true))
+        pipe = Lock(Pipe(read: ends[0], write: ends[1], open: true))
     }
 
     /// Wakes the thread's poll; does nothing once the pipe is closed.

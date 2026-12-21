@@ -1,3 +1,4 @@
+internal import AemiKernel
 internal import Dispatch
 internal import Foundation
 internal import Synchronization
@@ -16,7 +17,7 @@ struct RenderLoopTests {
     private struct Text: FrameComposer {
         struct State: Sendable { var text: String }
         final class Log: Sendable {
-            private let inner = Mutex<(drawn: [String], threads: Set<String>)>(([], []))
+            private let inner = Lock<(drawn: [String], threads: Set<String>)>(([], []))
             let entered = DispatchSemaphore(value: 0)
             let release = DispatchSemaphore(value: 0)
             let blocksFirstFrame = Atomic<Bool>(false)

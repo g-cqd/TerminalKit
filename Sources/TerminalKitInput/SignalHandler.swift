@@ -1,6 +1,6 @@
+internal import AemiKernel
 internal import CTerminalSignals
 internal import Foundation
-internal import Synchronization
 internal import TerminalKitIO
 
 #if canImport(Darwin)
@@ -19,7 +19,7 @@ internal import TerminalKitIO
 public final class SignalHandler: Sendable {
     private let onResize: @Sendable () -> Void
     private let onShutdown: @Sendable (Int32) -> Void
-    private static let registry = Mutex(Registry())
+    private static let registry = Lock(Registry())
 
     private struct Registry {
         var owner: SignalHandler?

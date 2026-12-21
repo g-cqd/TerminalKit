@@ -1,5 +1,5 @@
+import AemiKernel
 import Foundation
-import Synchronization
 
 /// An in-memory `TerminalConnection` for tests: input is fed programmatically and written output inspected, with no
 /// file descriptor involved. Its state sits behind a `Mutex`, so any thread may use it.
@@ -14,13 +14,13 @@ public final class MockTerminalConnection: TerminalConnection {
         var restoreModeCallCount = 0
     }
 
-    private let state: Mutex<State>
+    private let state: Lock<State>
 
     /// Creates a mock connection with the given initial terminal size.
     ///
     /// - Parameter size: The terminal size returned by `getSize()`. Defaults to 80 × 24.
     public init(size: TerminalSize = TerminalSize(columns: 80, rows: 24)) {
-        state = Mutex(State(size: size))
+        state = Lock(State(size: size))
     }
 
     // MARK: - Test Helpers

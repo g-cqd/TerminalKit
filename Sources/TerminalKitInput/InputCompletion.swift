@@ -1,9 +1,9 @@
-internal import Synchronization
+internal import AemiKernel
 
 /// The end of the input thread, awaited by the task ``InputSource/start()`` returns: whichever comes first,
 /// the thread finishing or the task waiting, the other finds it.
 final class InputCompletion: Sendable {
-    private let state = Mutex<(done: Bool, waiter: CheckedContinuation<Void, Never>?)>((false, nil))
+    private let state = Lock<(done: Bool, waiter: CheckedContinuation<Void, Never>?)>((false, nil))
 
     /// Called by the thread as it exits.
     func finish() {

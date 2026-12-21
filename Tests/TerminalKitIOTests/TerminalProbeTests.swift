@@ -1,5 +1,5 @@
+internal import AemiKernel
 internal import Foundation
-internal import Synchronization
 internal import Testing
 
 @testable import TerminalKitIO
@@ -176,7 +176,7 @@ private final class SilentConnection: TerminalConnection, Sendable {
 /// One shared reply was wrong: the probe's first query consumed it and the second found silence, which
 /// reads as a capability failure when it is only a badly built test double.
 private final class ScriptedConnection: TerminalConnection, Sendable {
-    private let state = Mutex(State())
+    private let state = Lock(State())
 
     private struct State {
         var pending: [[UInt8]] = []

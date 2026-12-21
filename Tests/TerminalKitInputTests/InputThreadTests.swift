@@ -1,6 +1,6 @@
+internal import AemiKernel
 internal import Darwin
 internal import Foundation
-internal import Synchronization
 internal import TerminalKitIO
 import Testing
 
@@ -16,7 +16,7 @@ import Testing
 struct InputThreadTests {
     /// Records the name of the thread each read runs on, then reports the connection closed.
     private final class ThreadRecordingConnection: TerminalConnection {
-        private let names = Mutex<[String?]>([])
+        private let names = Lock<[String?]>([])
         var readThreadNames: [String?] { names.withLock { $0 } }
 
         func read(into buffer: UnsafeMutableRawBufferPointer) throws(TerminalError) -> Int {

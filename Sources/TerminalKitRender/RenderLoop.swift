@@ -1,6 +1,6 @@
+internal import AemiKernel
 internal import Dispatch
 internal import Foundation
-internal import Synchronization
 public import TerminalKitIO
 
 /// What a ``RenderLoop`` calls, on its own thread, to draw one state into the pipeline's back buffer.
@@ -31,10 +31,10 @@ public final class RenderLoop<Composer: FrameComposer>: Sendable {
         var halting = false
     }
 
-    private let pending = Mutex(Pending())
+    private let pending = Lock(Pending())
     private let wake = DispatchSemaphore(value: 0)
     private let stopped = RenderStop()
-    private let failureState = Mutex<TerminalError?>(nil)
+    private let failureState = Lock<TerminalError?>(nil)
 
     /// Starts the render thread.
     ///
@@ -169,7 +169,7 @@ public final class RenderLoop<Composer: FrameComposer>: Sendable {
 
 /// Opens once, from the render thread; waiters resume when it has.
 private final class RenderStop: Sendable {
-    private let state = Mutex<(isOpen: Bool, waiters: [CheckedContinuation<Void, Never>])>((false, []))
+    private let state = Lock<(isOpen: Bool, waiters: [CheckedContinuation<Void, Never>])>((false, []))
     private let gate = DispatchSemaphore(value: 0)
 
     /// Blocks the calling thread until the loop has stopped. Not for async code.

@@ -1,5 +1,5 @@
+import AemiKernel
 internal import CTerminalSignals
-import Synchronization
 
 #if canImport(Darwin)
     public import Darwin
@@ -21,7 +21,7 @@ import Synchronization
 public final class POSIXTerminalConnection: TerminalConnection, @unchecked Sendable {
     private let fd: Int32
     private let writeFd: Int32
-    private let termiosState = Mutex<termios?>(nil)
+    private let termiosState = Lock<termios?>(nil)
 
     /// Creates a connection using the given POSIX file descriptors.
     ///

@@ -1,5 +1,5 @@
+import AemiKernel
 import Foundation
-import Synchronization
 import TerminalKitCodecs
 public import TerminalKitIO
 
@@ -22,7 +22,7 @@ public final class InputSource: Sendable {
     /// Set by ``stop()``; the loop checks it after every wait.
     private let stopped = AtomicFlag(false)
     /// The wake-up of every loop started, so ``stop()`` can interrupt them.
-    private let wakers = Mutex<[InputWaker]>([])
+    private let wakers = Lock<[InputWaker]>([])
 
     /// Whether the terminal sends the Escape key as `CSI 27 u` (``TerminalSession/escapeIsUnambiguous``).
     /// Then a lone `ESC` at the end of a read is the start of a sequence split across reads, and waits for its

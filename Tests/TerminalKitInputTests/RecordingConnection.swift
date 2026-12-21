@@ -1,4 +1,4 @@
-internal import Synchronization
+internal import AemiKernel
 internal import TerminalKitIO
 
 /// A connection that records each call in order, so a test can see how many writes a step took and
@@ -10,7 +10,7 @@ final class RecordingConnection: TerminalConnection {
         case write([UInt8])
     }
 
-    private let log = Mutex<[Call]>([])
+    private let log = Lock<[Call]>([])
     private let failWrites: Bool
 
     init(failWrites: Bool = false) { self.failWrites = failWrites }

@@ -1,4 +1,4 @@
-internal import Synchronization
+internal import AemiKernel
 import TerminalKitStyle
 
 /// Every style any screen buffer has stored, numbered, for the whole process (ADR-0021).
@@ -16,7 +16,7 @@ enum StyleTable {
         var styles: [Style] = [.default]
     }
 
-    private static let storage = Mutex(Storage())
+    private static let storage = Lock(Storage())
 
     /// The id of `style`, numbering it if it is new. The default style is always 0.
     static func id(of style: Style) -> UInt32 {
@@ -52,7 +52,7 @@ enum GraphemeTable {
         var characters: [Character] = []
     }
 
-    private static let storage = Mutex(Storage())
+    private static let storage = Lock(Storage())
 
     static func id(of character: Character) -> UInt32 {
         let key = Array(character.utf8)

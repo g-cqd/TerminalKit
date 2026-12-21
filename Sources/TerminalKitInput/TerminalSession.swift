@@ -1,4 +1,4 @@
-internal import Synchronization
+internal import AemiKernel
 internal import TerminalKitCodecs
 internal import TerminalKitCore
 public import TerminalKitIO
@@ -41,7 +41,7 @@ public final class TerminalSession: Sendable {
     private let connection: any TerminalConnection
     private let requested: TerminalModes
     private let keyboardProtocol: KeyboardProtocolSupport
-    private let state: Mutex<State>
+    private let state: Lock<State>
 
     /// - Parameters:
     ///   - connection: the terminal; nothing is written until ``enter()``.
@@ -59,7 +59,7 @@ public final class TerminalSession: Sendable {
                 case .probe: .asking
                 case .unsupported: .off
             }
-        state = Mutex(State(keyboard: keyboard, awaitingAttributes: keyboard == .asking))
+        state = Lock(State(keyboard: keyboard, awaitingAttributes: keyboard == .asking))
     }
 
     /// The modes in force: those asked for, with the kitty keyboard flags only while they are pushed.

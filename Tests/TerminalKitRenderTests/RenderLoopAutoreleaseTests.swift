@@ -1,4 +1,5 @@
 #if canImport(ObjectiveC)
+    internal import AemiKernel
     internal import Dispatch
     internal import Foundation
     internal import Synchronization
@@ -16,7 +17,7 @@
         final class Freed: Sendable {
             let count = Atomic<Int>(0)
             /// The count each frame saw when it began, and a signal when a frame is drawn.
-            let seen = Mutex<[Int]>([])
+            let seen = Lock<[Int]>([])
             let drawn = DispatchSemaphore(value: 0)
             /// Returns once a frame has been drawn. A plain function, so a test may call it from async code.
             func waitForFrame() { drawn.wait() }
