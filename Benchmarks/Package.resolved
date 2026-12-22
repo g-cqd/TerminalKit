@@ -1,5 +1,5 @@
 {
-  "originHash" : "7c799a1873eff1ad97a1c188bffbd99cb6a813b2827cbbaf970a586359281af8",
+  "originHash" : "b12cdbf64533bcab6c89e367f5127191b3e6b917e7713cd00c9b6582c1c236ce",
   "pins" : [
     {
       "identity" : "aemi",
@@ -47,15 +47,6 @@
       }
     },
     {
-      "identity" : "aemimermaid",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/g-cqd/AemiMermaid.git",
-      "state" : {
-        "revision" : "5ae365695fbf34d2ff50edecb20612fe904be303",
-        "version" : "0.1.2"
-      }
-    },
-    {
       "identity" : "aemiregex",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/g-cqd/AemiRegex.git",
@@ -65,21 +56,12 @@
       }
     },
     {
-      "identity" : "aemitextui",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/g-cqd/AemiTextUI.git",
-      "state" : {
-        "revision" : "6dc0697b35e78ce37e556717a68c24243161ac75",
-        "version" : "0.1.1"
-      }
-    },
-    {
       "identity" : "benchmark",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/ordo-one/benchmark",
       "state" : {
-        "revision" : "6b6018947c6ef2e6df2db789e87db9d9e3020855",
-        "version" : "1.40.0"
+        "revision" : "3abf6d03a59db6e787fe5ee0e54a8efc251d8a35",
+        "version" : "1.44.0"
       }
     },
     {
